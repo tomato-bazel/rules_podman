@@ -1,3 +1,4 @@
+<!-- Generated from //docs:README.md.tmpl. Edit that file, then: bazel run //docs:module_readme.write -->
 # rules_podman
 
 Hermetic, Bazel-idiomatic Podman: a pinned, **daemonless** Podman
@@ -43,7 +44,7 @@ or Windows dev box you get a pinned client that drives a local machine.
 
 Instead of "bring your own `podman machine`", `//podman/machine:machine.bzl`
 provides a **self-managed, pinned** Podman service VM on macOS by
-composing [rules_macvm](https://github.com/fastverk/rules_macvm): it
+composing [rules_macvm](https://github.com/tomato-bazel/rules_macvm): it
 renders an Ignition file (inject an SSH key, enable `podman.socket`) and
 EFI-boots a bootable Podman/FCOS image via vfkit, exposing the API socket
 over vsock. Point `CONTAINER_HOST` at that socket and the rules below
@@ -79,17 +80,17 @@ privileges — it runs anywhere, including locked-down CI.)
 
 ## Install
 
-`.bazelrc`:
+Add the registry to `.bazelrc`. Bazel asks registries in order, so keep it first:
 
 ```
-common --registry=https://registry.fastverk.com/
+common --registry=https://registry.tbzl.dev/
 common --registry=https://bcr.bazel.build/
 ```
 
-`MODULE.bazel`:
+Then in `MODULE.bazel`:
 
-```python
-bazel_dep(name = "rules_podman", version = "0.0.1")
+```starlark
+bazel_dep(name = "rules_podman", version = "0.0.2")
 
 podman = use_extension("@rules_podman//podman:extensions.bzl", "podman")
 # Optional: pin a specific Podman version (defaults to the bundled pin).
@@ -150,3 +151,10 @@ Regenerate the committed rule docs after editing docstrings:
 ```
 bazel run //docs:update
 ```
+
+## API reference
+
+- [`defs.md`](docs/defs.md): `podman_build`, `podman_image_load`, `podman_run`
+- [`extensions.md`](docs/extensions.md): `podman`
+- [`toolchains.md`](docs/toolchains.md): `podman_toolchain`, `PodmanToolchainInfo`
+- [`machine.md`](docs/machine.md): `podman_machine`
