@@ -1,73 +1,43 @@
-load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
-load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
-load("@stardoc//stardoc:stardoc.bzl", "stardoc")
+load("@rules_readme//readme:module.bzl", "api_docs", "module_readme")
 
-package(default_visibility = ["//visibility:public"])
-
-# Reference docs are stardoc-generated *and* committed to source. The
-# diff_test gates assert the committed file matches what stardoc
-# produces from the .bzl docstrings; CI fails if someone changes a rule
-# without running `bazel run //docs:update`.
-
-stardoc(
-    name = "defs_doc",
-    out = "defs.md.generated",
-    input = "//podman:defs.bzl",
-    deps = ["//podman:defs_bzl"],
-)
-
-stardoc(
-    name = "extensions_doc",
-    out = "extensions.md.generated",
-    input = "//podman:extensions.bzl",
-    deps = ["//podman:extensions_bzl"],
-)
-
-stardoc(
-    name = "toolchains_doc",
-    out = "toolchains.md.generated",
-    input = "//podman:toolchains.bzl",
-    deps = ["//podman:toolchains_bzl"],
-)
-
-stardoc(
-    name = "machine_doc",
-    out = "machine.md.generated",
-    input = "//podman/machine:machine.bzl",
-    deps = ["//podman/machine:machine_bzl"],
-)
-
-diff_test(
-    name = "defs_doc_up_to_date",
-    file1 = "defs.md",
-    file2 = ":defs_doc",
-)
-
-diff_test(
-    name = "extensions_doc_up_to_date",
-    file1 = "extensions.md",
-    file2 = ":extensions_doc",
-)
-
-diff_test(
-    name = "toolchains_doc_up_to_date",
-    file1 = "toolchains.md",
-    file2 = ":toolchains_doc",
-)
-
-diff_test(
-    name = "machine_doc_up_to_date",
-    file1 = "machine.md",
-    file2 = ":machine_doc",
-)
-
-sh_binary(
+# bazel run //docs:update writes these pages from the docstrings.
+api_docs(
     name = "update",
-    srcs = ["update.sh"],
-    data = [
-        ":defs_doc",
-        ":extensions_doc",
-        ":machine_doc",
-        ":toolchains_doc",
-    ],
+    docs = {
+        "defs.md": [
+            "//podman:defs.bzl",
+            "//podman:defs_bzl",
+        ],
+        "extensions.md": [
+            "//podman:extensions.bzl",
+            "//podman:extensions_bzl",
+        ],
+        "toolchains.md": [
+            "//podman:toolchains.bzl",
+            "//podman:toolchains_bzl",
+        ],
+        "machine.md": [
+            "//podman/machine:machine.bzl",
+            "//podman/machine:machine_bzl",
+        ],
+    },
+)
+
+# The README is generated: edit README.md.tmpl, then bazel run //docs:module_readme.write.
+module_readme(
+    name = "module_readme",
+    api = {
+        "defs.md": "`podman_build`, `podman_image_load`, `podman_run`",
+        "extensions.md": "`podman`",
+        "toolchains.md": "`podman_toolchain`, `PodmanToolchainInfo`",
+        "machine.md": "`podman_machine`",
+    },
+    setup = """
+podman = use_extension("@rules_podman//podman:extensions.bzl", "podman")
+# Optional: pin a specific Podman version (defaults to the bundled pin).
+# podman.toolchain(version = "5.8.2")
+use_repo(podman, "podman")
+register_toolchains("@podman//:podman_toolchain_def")
+""",
+    template = "README.md.tmpl",
 )
